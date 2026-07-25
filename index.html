@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>동해안 감성 여행 픽 (속초 · 강릉 · 울진)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Custom Styling & Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .bounce-in {
+      animation: bounceIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes bounceIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-24">
+
+  <div id="app" class="max-w-md md:max-w-4xl lg:max-w-6xl mx-auto px-4 py-4 md:py-8">
+
+    <!-- Header Hero Banner -->
+    <header class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-sky-500 to-teal-400 p-6 md:p-8 text-white shadow-xl mb-6">
+      <div class="relative z-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold mb-3">
+          <i data-lucide="compass" class="w-4 h-4"></i> 동해안 3대 여행지 완벽 가이드
+        </div>
+        <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight leading-tight">
+          속초 · 강릉 · 울진 <br class="sm:hidden">여행 & 맛집 리스트 🌊
+        </h1>
+        <p class="text-blue-50 text-sm md:text-base mt-2 font-medium opacity-90">
+          가보고 싶은 장소를 터치해 나만의 동해안 일정을 완성하고 공유해보세요!
+        </p>
+
+        <!-- Quick Stats -->
+        <div class="flex items-center gap-4 mt-5 pt-4 border-t border-white/20 text-xs md:text-sm font-medium">
+          <div>전체 장소 <span class="font-bold text-yellow-300">{{ places.length }}</span>곳</div>
+          <div>•</div>
+          <div>선택한 코스 <span class="font-bold text-yellow-300">{{ selectedIds.length }}</span>곳</div>
+        </div>
+      </div>
+      
+      <!-- Decorative Background Blur Circles -->
+      <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute right-20 -top-10 w-32 h-32 bg-teal-300/20 rounded-full blur-xl pointer-events-none"></div>
+    </header>
+
+    <!-- Sticky Search & Filter Controls -->
+    <div class="sticky top-3 z-30 space-y-3 mb-6">
+      <!-- Search Input & Quick Actions -->
+      <div class="bg-white rounded-2xl shadow-md p-2.5 border border-slate-100 flex items-center gap-2">
+        <div class="pl-2 text-slate-400">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </div>
+        <input 
+          v-model="searchQuery" 
+          type="text" 
+          placeholder="장소명, 음식 메뉴 검색 (예: 막국수, 순두부, 스카이레일)" 
+          class="w-full bg-transparent border-none text-sm font-medium focus:outline-none placeholder-slate-400 py-1"
+        />
+        <button 
+          v-if="searchQuery" 
+          @click="searchQuery = ''" 
+          class="p-1 rounded-full hover:bg-slate-100 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- City Tabs -->
+      <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+        <button 
+          v-for="city in cities" 
+          :key="city.value"
+          @click="activeCity = city.value"
+          :class="[
+            'px-4 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap transition-all duration-200 flex items-center gap-1.5 shadow-sm',
+            activeCity === city.value 
+              ? 'bg-slate-900 text-white shadow-slate-900/20 scale-[1.02]' 
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/60'
+          ]">
+          <span>{{ city.icon }}</span>
+          <span>{{ city.label }}</span>
+          <span 
+            :class="[
+              'ml-1 text-xs px-2 py-0.5 rounded-full font-semibold',
+              activeCity === city.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+            ]">
+            {{ getCityCount(city.value) }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Category Filter Chips -->
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar bg-slate-200/60 p-1.5 rounded-2xl backdrop-blur-md">
+        <button 
+          v-for="cat in categories" 
+          :key="cat.value"
+          @click="activeCategory = cat.value"
+          :class="[
+            'flex-1 min-w-[75px] py-2 px-3 rounded-xl font-bold text-xs transition-all duration-200 text-center whitespace-nowrap flex items-center justify-center gap-1',
+            activeCategory === cat.value 
+              ? 'bg-white text-blue-600 shadow-sm' 
+              : 'text-slate-600 hover:text-slate-900'
+          ]">
+          <span>{{ cat.icon }}</span>
+          <span>{{ cat.label }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Bar & Sorting Info -->
+    <div class="flex items-center justify-between px-1 mb-4 text-xs font-semibold text-slate-500">
+      <div>
+        총 <span class="text-blue-600 font-bold">{{ filteredPlaces.length }}</span>개의 장소 검색됨
+      </div>
+      <div class="flex items-center gap-2">
+        <button 
+          v-if="selectedIds.length > 0" 
+          @click="clearSelection" 
+          class="text-red-500 hover:underline flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 선택 전체 해제
+        </button>
+      </div>
+    </div>
+
+    <!-- Places Grid -->
+    <div v-if="filteredPlaces.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+      <div 
+        v-for="place in filteredPlaces" 
+        :key="place.id"
+        :class="[
+          'group relative bg-white rounded-2xl p-4 border transition-all duration-200 hover:shadow-lg flex flex-col justify-between',
+          isPicked(place.id) ? 'border-blue-500 bg-blue-50/30 ring-2 ring-blue-500/20' : 'border-slate-200/80 hover:border-slate-300'
+        ]">
+        
+        <!-- Card Top Section -->
+        <div>
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <!-- Badges -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span :class="['px-2 py-0.5 rounded-md text-[11px] font-bold', getCityBadgeClass(place.city)]">
+                {{ place.city }}
+              </span>
+              <span :class="['px-2 py-0.5 rounded-md text-[11px] font-medium', getCategoryBadgeClass(place.category)]">
+                {{ place.category }}
+              </span>
+            </div>
+
+            <!-- Pick / Favorite Button -->
+            <button 
+              @click="togglePick(place.id)"
+              :class="[
+                'p-2 rounded-full transition-all duration-200',
+                isPicked(place.id) 
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30 scale-105' 
+                  : 'bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600'
+              ]"
+              :aria-label="isPicked(place.id) ? '담기 취소' : '담기'">
+              <i data-lucide="heart" :class="['w-4 h-4', isPicked(place.id) ? 'fill-current' : '']"></i>
+            </button>
+          </div>
+
+          <!-- Title -->
+          <h3 class="font-bold text-slate-800 text-base md:text-lg group-hover:text-blue-600 transition-colors leading-snug">
+            {{ place.name }}
+          </h3>
+
+          <!-- Sub details / tags if available -->
+          <p v-if="place.desc" class="text-xs text-slate-500 mt-1 line-clamp-1">
+            {{ place.desc }}
+          </p>
+        </div>
+
+        <!-- Card Bottom Section: Map Link -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+          <a 
+            :href="place.link" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-slate-50 hover:bg-blue-50 px-3 py-1.5 rounded-xl border border-slate-200/80 hover:border-blue-200 transition-all">
+            <span class="w-2 h-2 rounded-full" :class="place.mapType === 'naver' ? 'bg-emerald-500' : 'bg-red-500'"></span>
+            <span>{{ place.mapType === 'naver' ? '네이버 지도' : '구글 지도' }}</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+
+          <button 
+            @click="togglePick(place.id)"
+            class="text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors">
+            {{ isPicked(place.id) ? '✓ 코스에 담김' : '+ 코스 담기' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else class="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300 p-8">
+      <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400 mb-3">
+        <i data-lucide="search-x" class="w-8 h-8"></i>
+      </div>
+      <h3 class="font-bold text-slate-700 text-base">검색 결과가 없습니다</h3>
+      <p class="text-xs text-slate-500 mt-1">다른 도시나 카테고리를 선택하거나 검색어를 변경해 보세요.</p>
+      <button 
+        @click="resetFilters" 
+        class="mt-4 px-4 py-2 bg-slate-900 text-white font-semibold text-xs rounded-xl shadow-md hover:bg-slate-800">
+        필터 초기화
+      </button>
+    </div>
+
+    <!-- Floating Bottom Bar for Selected List -->
+    <div 
+      v-if="selectedIds.length > 0"
+      class="fixed bottom-4 left-4 right-4 max-w-md md:max-w-xl mx-auto z-40 bounce-in">
+      <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-2xl shadow-slate-900/40 border border-slate-700/50 flex items-center justify-between gap-3">
+        
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-500 text-white font-black flex items-center justify-center text-sm shadow-md">
+            {{ selectedIds.length }}
+          </div>
+          <div>
+            <div class="text-xs font-medium text-slate-400">선택된 여행지</div>
+            <div class="text-sm font-bold text-white flex items-center gap-1">
+              <span>내 여행 코스 완성 중</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button 
+            @click="isDrawerOpen = true"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5">
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <span>코스 보기</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Selected Places Drawer / Modal -->
+    <div 
+      v-if="isDrawerOpen" 
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
+      
+      <!-- Backdrop Click to Close -->
+      <div class="absolute inset-0" @click="isDrawerOpen = false"></div>
+
+      <!-- Drawer Content -->
+      <div class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden z-10 bounce-in">
+        
+        <!-- Drawer Header -->
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div>
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">My Travel Itinerary</span>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>내 동해안 여행 코스</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold">
+                총 {{ selectedPlaces.length }}곳
+              </span>
+            </h2>
+          </div>
+          <button 
+            @click="isDrawerOpen = false" 
+            class="p-2 rounded-full hover:bg-slate-200 text-slate-500">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Drawer Body List -->
+        <div class="p-5 overflow-y-auto space-y-5 flex-1">
+          
+          <div v-for="cityName in ['속초', '강릉', '울진']" :key="cityName">
+            <div v-if="getPicksByCity(cityName).length > 0" class="space-y-2">
+              <div class="flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <span class="text-base">{{ getCityIcon(cityName) }}</span>
+                <h3 class="font-bold text-slate-800 text-sm">{{ cityName }} 코스</h3>
+                <span class="text-xs text-slate-400 font-semibold">({{ getPicksByCity(cityName).length }})</span>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <div 
+                  v-for="p in getPicksByCity(cityName)" 
+                  :key="p.id"
+                  class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                  <div class="min-w-0 flex-1 pr-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 text-slate-600">
+                        {{ p.category }}
+                      </span>
+                      <span class="font-bold text-slate-800 text-sm truncate">{{ p.name }}</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <a 
+                      :href="p.link" 
+                      target="_blank" 
+                      class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-blue-600 text-xs font-semibold flex items-center gap-1">
+                      <span>지도</span>
+                      <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                    <button 
+                      @click="togglePick(p.id)" 
+                      class="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Drawer Footer Actions -->
+        <div class="p-4 border-t border-slate-100 bg-white space-y-2">
+          <button 
+            @click="copyItinerary" 
+            class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>카톡/메모장 복사용 일정 텍스트 복사</span>
+          </button>
+          
+          <button 
+            @click="clearSelection" 
+            class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs rounded-xl">
+            전체 비우기
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div 
+      v-if="toastMessage" 
+      class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white font-bold text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 bounce-in">
+      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+      <span>{{ toastMessage }}</span>
+    </div>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        // Active Filters State
+        const activeCity = ref('전체');
+        const activeCategory = ref('전체');
+        const searchQuery = ref('');
+        const isDrawerOpen = ref(false);
+        const toastMessage = ref('');
+
+        // Selected Place IDs (stored in localStorage)
+        const selectedIds = ref([]);
+
+        // Filter Options Data
+        const cities = [
+          { label: '전체', value: '전체', icon: '📍' },
+          { label: '속초', value: '속초', icon: '🌊' },
+          { label: '강릉', value: '강릉', icon: '🏖️' },
+          { label: '울진', value: '울진', icon: '🌲' }
+        ];
+
+        const categories = [
+          { label: '전체', value: '전체', icon: '✨' },
+          { label: '가볼만한곳', value: '관광지', icon: '📸' },
+          { label: '맛집', value: '맛집', icon: '🍽️' },
+          { label: '카페', value: '카페', icon: '☕' }
+        ];
+
+        // Raw Place Data parsed from Prompt
+        const places = ref([
+          // 속초 가볼만한곳
+          { id: 'sokcho_t_1', city: '속초', category: '관광지', name: '속초아이 대관람차', link: 'https://maps.google.com/?cid=12870534332664230137', mapType: 'google', desc: '해변 전망 대관람차' },
+          { id: 'sokcho_t_2', city: '속초', category: '관광지', name: '속초해수욕장', link: 'https://maps.google.com/?cid=12513845756043387695', mapType: 'google', desc: '속초 대표 에메랄드 해변' },
+          { id: 'sokcho_t_3', city: '속초', category: '관광지', name: '엑스포타워', link: 'https://maps.google.com/?cid=12579550011372149720', mapType: 'google', desc: '청초호 야경 명소 전망대' },
+          { id: 'sokcho_t_4', city: '속초', category: '관광지', name: '아바이마을', link: 'https://maps.google.com/?cid=16582547313916516998', mapType: 'google', desc: '갯배 체험 및 아바이순대 골목' },
+          { id: 'sokcho_t_5', city: '속초', category: '관광지', name: '연금정', link: 'https://maps.google.com/?cid=7286023892743273040', mapType: 'google', desc: '바다 정자 & 일출 명소' },
+          { id: 'sokcho_t_6', city: '속초', category: '관광지', name: '속초등대전망대', link: 'https://maps.google.com/?cid=10886290521826943321', mapType: 'google', desc: '동해 바다 탁 트인 뷰' },
+          { id: 'sokcho_t_7', city: '속초', category: '관광지', name: '속초관광수산시장', link: 'https://maps.google.com/?cid=617061853027157920', mapType: 'google', desc: '닭강정, 튀김 등 먹거리 천국' },
+          { id: 'sokcho_t_8', city: '속초', category: '관광지', name: '칠성조선소', link: 'https://maps.google.com/?cid=5965350517817799370', mapType: 'google', desc: '옛 조선소 개조 복합문화공간' },
+          { id: 'sokcho_t_9', city: '속초', category: '관광지', name: '영랑호', link: 'https://maps.google.com/?cid=15579267590035228277', mapType: 'google', desc: '호수 산책로 & 부교' },
+          { id: 'sokcho_t_10', city: '속초', category: '관광지', name: '외옹치 바다향기로', link: 'https://maps.google.com/?cid=16094509599036674992', mapType: 'google', desc: '해안 데크 산책로' },
+
+          // 울진 가볼만한곳
+          { id: 'uljin_t_1', city: '울진', category: '관광지', name: '죽변 해안 스카이레일', link: 'https://maps.google.com/?query=죽변해안스카이레일', mapType: 'google', desc: '바다 바로 위를 달리는 모노레일' },
+          { id: 'uljin_t_2', city: '울진', category: '관광지', name: '금강송 에코리움', link: 'https://maps.google.com/?query=금강송에코리움', mapType: 'google', desc: '소나무 숲 힐링 웰니스' },
+          { id: 'uljin_t_3', city: '울진', category: '관광지', name: '성류굴', link: 'https://maps.google.com/?query=성류굴', mapType: 'google', desc: '천연기념물 동굴 탐험' },
+          { id: 'uljin_t_4', city: '울진', category: '관광지', name: '민물고기 생태 체험관', link: 'https://maps.google.com/?query=울진+민물고기생태체험관', mapType: 'google', desc: '아이와 가기 좋은 생태체험관' },
+          { id: 'uljin_t_5', city: '울진', category: '관광지', name: '불영사', link: 'https://maps.google.com/?query=불영사', mapType: 'google', desc: '불영계곡 속 고요한 산사' },
+          { id: 'uljin_t_6', city: '울진', category: '관광지', name: '불영계곡', link: 'https://maps.google.com/?query=불영계곡', mapType: 'google', desc: '명승지 수려한 계곡' },
+          { id: 'uljin_t_7', city: '울진', category: '관광지', name: '울진 촛대바위', link: 'https://maps.google.com/?query=울진+촛대바위', mapType: 'google', desc: '기암괴석 해안 절경' },
+          { id: 'uljin_t_8', city: '울진', category: '관광지', name: '왕피천케이블카', link: 'https://maps.google.com/?cid=3495551133379641567', mapType: 'google', desc: '왕피천과 바다가 만나는 풍경' },
+          { id: 'uljin_t_9', city: '울진', category: '관광지', name: '망양정', link: 'https://maps.google.com/?cid=9007857143663189304', mapType: 'google', desc: '관동팔경 해돋이 명소' },
+          { id: 'uljin_t_10', city: '울진', category: '관광지', name: '은어다리', link: 'https://maps.google.com/?cid=2483239307750372603', mapType: 'google', desc: '은어 모양 조형 야경 보도교' },
+          { id: 'uljin_t_11', city: '울진', category: '관광지', name: '월송정', link: 'https://maps.google.com/?cid=2814205012278270831', mapType: 'google', desc: '울창한 솔밭 정자' },
+          { id: 'uljin_t_12', city: '울진', category: '관광지', name: '후포등기산공원', link: 'https://maps.google.com/?cid=1101004977996080525', mapType: 'google', desc: '등대공원 & 스카이워크' },
+
+          // 강릉 가볼만한곳
+          { id: 'gangneung_t_1', city: '강릉', category: '관광지', name: '순긋해변', link: 'https://maps.google.com/?cid=7591196377729295240', mapType: 'google', desc: '깨끗하고 조용한 힐링 해변' },
+          { id: 'gangneung_t_2', city: '강릉', category: '관광지', name: '사근진해변', link: 'https://maps.google.com/?cid=18444790968259977460', mapType: 'google', desc: '알록달록 방파제 포토존' },
+          { id: 'gangneung_t_3', city: '강릉', category: '관광지', name: '도깨비 방파제', link: 'https://maps.google.com/?cid=8490662324106007152', mapType: 'google', desc: '드라마 도깨비 촬영지 주문진 방파제' },
+          { id: 'gangneung_t_4', city: '강릉', category: '관광지', name: '소돌해변', link: 'https://maps.google.com/?cid=16121591753212788697', mapType: 'google', desc: '투명한 바다와 바위 절경' },
+          { id: 'gangneung_t_5', city: '강릉', category: '관광지', name: '경포호(鏡浦湖)', link: 'https://maps.google.com/?cid=1557699194575768186', mapType: 'google', desc: '자전거 타기 좋은 석호' },
+          { id: 'gangneung_t_6', city: '강릉', category: '관광지', name: '경포해변', link: 'https://maps.google.com/?cid=15204827348691572419', mapType: 'google', desc: '강릉 대표 시원한 해수욕장' },
+          { id: 'gangneung_t_7', city: '강릉', category: '관광지', name: '아들바위공원', link: 'https://maps.google.com/?cid=1771468048817156055', mapType: 'google', desc: '신기한 소돌 아들바위 파도 침식 지형' },
+          { id: 'gangneung_t_8', city: '강릉', category: '관광지', name: '주문진등대', link: 'https://maps.google.com/?cid=287617425259701913', mapType: 'google', desc: '하얀 등대 오션뷰' },
+          { id: 'gangneung_t_9', city: '강릉', category: '관광지', name: '영진해변', link: 'https://maps.google.com/?cid=7809914861467577872', mapType: 'google', desc: '카페거리가 예쁜 해변' },
+          { id: 'gangneung_t_10', city: '강릉', category: '관광지', name: '하슬라아트월드', link: 'https://maps.google.com/?cid=6227180258843231133', mapType: 'google', desc: '바다 전망 야외 미술관 & 포토존' },
+
+          // 속초 음식집
+          { id: 'sokcho_f_1', city: '속초', category: '맛집', name: '속초설빙정막국수냉면', link: 'https://naver.me/F42MPgzd', mapType: 'naver', desc: '시원한 막국수 & 냉면' },
+          { id: 'sokcho_f_2', city: '속초', category: '맛집', name: '송정희어머니순두부', link: 'https://naver.me/5tJtfQ5p', mapType: 'naver', desc: '고소하고 부드러운 학사평 순두부' },
+          { id: 'sokcho_f_3', city: '속초', category: '맛집', name: '청초수물회 속초본점', link: 'https://naver.me/FqWtRvs1', mapType: 'naver', desc: '속초 3대 해전물회 맛집' },
+          { id: 'sokcho_f_4', city: '속초', category: '맛집', name: '속초항아리물회', link: 'https://naver.me/GubwkgFr', mapType: 'naver', desc: '신선한 항아리 모둠물회' },
+          { id: 'sokcho_f_5', city: '속초', category: '맛집', name: '속초탑골막국수 본점', link: 'https://naver.me/G9rJcxuy', mapType: 'naver', desc: '메밀향 가득 막국수' },
+          { id: 'sokcho_f_6', city: '속초', category: '맛집', name: '속초중앙상회(가오리찜)', link: 'https://naver.me/xBwJLckH', mapType: 'naver', desc: '매콤달콤 부드러운 가오리찜' },
+          { id: 'sokcho_f_7', city: '속초', category: '맛집', name: '오복식당 속초본점', link: 'https://naver.me/5hua9MQX', mapType: 'naver', desc: '속초 장칼국수 전문' },
+          { id: 'sokcho_f_8', city: '속초', category: '맛집', name: '남경막국수', link: 'https://naver.me/GyYbSjNk', mapType: 'naver', desc: '수요미식회 막국수' },
+          { id: 'sokcho_f_9', city: '속초', category: '맛집', name: '장수소머리곰탕', link: 'https://naver.me/FvEgbLvd', mapType: 'naver', desc: '진한 국물 곰탕' },
+          { id: 'sokcho_f_10', city: '속초', category: '맛집', name: '오징어난전신양호2호', link: 'https://naver.me/5OQzHP2F', mapType: 'naver', desc: '갓 잡은 오징어회 & 오징어통찜' },
+          { id: 'sokcho_f_11', city: '속초', category: '맛집', name: '88생선구이', link: 'https://naver.me/GwpMN8Hj', mapType: 'naver', desc: '숯불 직화 숯향 가득 모둠생선구이' },
+          { id: 'sokcho_f_12', city: '속초', category: '맛집', name: '우동당', link: 'https://naver.me/F3TXd4M5', mapType: 'naver', desc: '쫄깃한 수제 붓카케 우동' },
+          { id: 'sokcho_f_13', city: '속초', category: '맛집', name: '속초산도', link: 'https://naver.me/FpxGM6oZ', mapType: 'naver', desc: '카츠산도 & 디저트' },
+          { id: 'sokcho_f_14', city: '속초', category: '맛집', name: '문어랑 속초본점', link: 'https://naver.me/FMcgHbQH', mapType: 'naver', desc: '문어삼합 & 해물탕' },
+          { id: 'sokcho_f_15', city: '속초', category: '맛집', name: '백일칼국수 속초점-장칼국수', link: 'https://naver.me/Gj6XI3rb', mapType: 'naver', desc: '얼큰한 칼칼 장칼국수' },
+          { id: 'sokcho_f_16', city: '속초', category: '맛집', name: '대포면옥 속초본점', link: 'https://naver.me/FSw7bRRk', mapType: 'naver', desc: '명태회냉면 맛집' },
+          { id: 'sokcho_f_17', city: '속초', category: '맛집', name: '양반댁 함흥냉면', link: 'https://naver.me/GmbMd749', mapType: 'naver', desc: '전통 함흥냉면' },
+          { id: 'sokcho_f_18', city: '속초', category: '맛집', name: '속초751샌드위치', link: 'https://naver.me/5mI0gSSX', mapType: 'naver', desc: '홍게살 듬뿍 홍게샌드위치' },
+
+          // 속초 카페
+          { id: 'sokcho_c_1', city: '속초', category: '카페', name: '옥란푸딩(포장)', link: 'https://naver.me/GDa2iRRR', mapType: 'naver', desc: '달콤 촉촉 수제 푸딩' },
+          { id: 'sokcho_c_2', city: '속초', category: '카페', name: '속초옥수수소금빵', link: 'https://naver.me/xdjCBoXo', mapType: 'naver', desc: '고소 단짠 옥수수 소금빵' },
+          { id: 'sokcho_c_3', city: '속초', category: '카페', name: '카페 긷', link: 'https://naver.me/Gxk1sgCA', mapType: 'naver', desc: '울산바위 뷰 대형 건축물 카페' },
+          { id: 'sokcho_c_4', city: '속초', category: '카페', name: '셜터', link: 'https://naver.me/FqWtKek8', mapType: 'naver', desc: '감성 오션뷰 카페' },
+          { id: 'sokcho_c_5', city: '속초', category: '카페', name: '카페 설악산로(한옥카페)', link: 'https://naver.me/5du4ZeKk', mapType: 'naver', desc: '고즈넉한 설악산 한옥 카페' },
+          { id: 'sokcho_c_6', city: '속초', category: '카페', name: '보사노바 커피로스터스 속초점', link: 'https://naver.me/xwmkhgfZ', mapType: 'naver', desc: '속초해변 송림 소나무뷰 스페셜티 커피' },
+          { id: 'sokcho_c_7', city: '속초', category: '카페', name: '콩카페 속초엑스포점', link: 'https://naver.me/I55O1yet', mapType: 'naver', desc: '베트남 코코넛 스무디 커피' },
+
+          // 강릉 음식집
+          { id: 'gangneung_f_1', city: '강릉', category: '맛집', name: '강릉 고씨네동해막국수&순두부칼국수 본점', link: 'https://naver.me/FY3ycOFb', mapType: 'naver', desc: '막국수와 얼큰 순두부칼국수' },
+          { id: 'gangneung_f_2', city: '강릉', category: '맛집', name: '안스게장 강릉점(게장 무한리필)', link: 'https://naver.me/xwmqKUu2', mapType: 'naver', desc: '간장게장 & 양념게장 무한리필' },
+          { id: 'gangneung_f_3', city: '강릉', category: '맛집', name: '강릉역 옹막(막국수+옹심이)', link: 'https://naver.me/xMjK8Kjd', mapType: 'naver', desc: '쫄깃 감자옹심이 & 막국수' },
+          { id: 'gangneung_f_4', city: '강릉', category: '맛집', name: '정은숙초당순두부', link: 'https://naver.me/FfeOdTOh', mapType: 'naver', desc: '초당 순두부 전골 맛집' },
+          { id: 'gangneung_f_5', city: '강릉', category: '맛집', name: '서울양계', link: 'https://naver.me/Fnm0cEtb', mapType: 'naver', desc: '바삭하고 달콤한 닭강정' },
+          { id: 'gangneung_f_6', city: '강릉', category: '맛집', name: '한다솥 강릉점(솥밥+해물장)', link: 'https://naver.me/xNLZQjsP', mapType: 'naver', desc: '정갈한 솥밥 한상 차림' },
+          { id: 'gangneung_f_7', city: '강릉', category: '맛집', name: '강릉샌드 본점', link: 'https://naver.me/Fnm0FLu7', mapType: 'naver', desc: '강릉 대표 수제 쿠키 샌드' },
+          { id: 'gangneung_f_8', city: '강릉', category: '맛집', name: '강릉칼제비 강릉본점', link: 'https://naver.me/5jJTIOVT', mapType: 'naver', desc: '시원한 해물 국물 칼제비' },
+          { id: 'gangneung_f_9', city: '강릉', category: '맛집', name: '브라보칼국수 강릉본점(해물 긴판 칼국수)', link: 'https://naver.me/5ZJxCS91', mapType: 'naver', desc: '푸짐한 긴판 해물 칼국수' },
+          { id: 'gangneung_f_10', city: '강릉', category: '맛집', name: '태백산맥식당(순두부+황태구이)', link: 'https://naver.me/xjgcOIQM', mapType: 'naver', desc: '초당순두부 & 매콤 황태구이' },
+          { id: 'gangneung_f_11', city: '강릉', category: '맛집', name: '강릉길감자(테이크아웃)', link: 'https://naver.me/F0zvJHH4', mapType: 'naver', desc: '바삭 고소 감자 튀김 스낵' },
+
+          // 강릉 카페
+          { id: 'gangneung_c_1', city: '강릉', category: '카페', name: '정남미명과 강릉본점(구황작물 빵)', link: 'https://naver.me/xxY2yD8y', mapType: 'naver', desc: '감자빵, 고구마빵 선물용 디저트' },
+          { id: 'gangneung_c_2', city: '강릉', category: '카페', name: '순두부젤라또 3호점', link: 'https://naver.me/FDnC58EJ', mapType: 'naver', desc: '고소한 초당 순두부 아스크림' },
+          { id: 'gangneung_c_3', city: '강릉', category: '카페', name: '초당커피정미소 본점', link: 'https://naver.me/xl0D1nIF', mapType: 'naver', desc: '레트로 정미소 개조 시그니처 크림커피' },
+          { id: 'gangneung_c_4', city: '강릉', category: '카페', name: '에이엠브레드앤커피', link: 'https://naver.me/5oE5j4x4', mapType: 'naver', desc: '안목해변 베이커리 루프탑 카페' }
+        ]);
+
+        // Filtered Places Logic
+        const filteredPlaces = computed(() => {
+          return places.value.filter(place => {
+            const matchCity = activeCity.value === '전체' || place.city === activeCity.value;
+            const matchCat = activeCategory.value === '전체' || place.category === activeCategory.value;
+            const query = searchQuery.value.trim().toLowerCase();
+            const matchQuery = !query || 
+              place.name.toLowerCase().includes(query) || 
+              place.city.toLowerCase().includes(query) || 
+              place.category.toLowerCase().includes(query) || 
+              (place.desc && place.desc.toLowerCase().includes(query));
+
+            return matchCity && matchCat && matchQuery;
+          });
+        });
+
+        // Selected Objects Computed
+        const selectedPlaces = computed(() => {
+          return places.value.filter(p => selectedIds.value.includes(p.id));
+        });
+
+        // City Helper Functions
+        const getCityCount = (cityName) => {
+          if (cityName === '전체') return places.value.length;
+          return places.value.filter(p => p.city === cityName).length;
+        };
+
+        const getCityIcon = (cityName) => {
+          if (cityName === '속초') return '🌊';
+          if (cityName === '강릉') return '🏖️';
+          if (cityName === '울진') return '🌲';
+          return '📍';
+        };
+
+        const isPicked = (id) => selectedIds.value.includes(id);
+
+        const togglePick = (id) => {
+          if (isPicked(id)) {
+            selectedIds.value = selectedIds.value.filter(item => item !== id);
+            showToast('코스에서 삭제되었습니다.');
+          } else {
+            selectedIds.value.push(id);
+            showToast('코스에 추가되었습니다! ❤️');
+          }
+        };
+
+        const clearSelection = () => {
+          if (confirm('담은 여행지 코스를 모두 삭제하시겠습니까?')) {
+            selectedIds.value = [];
+            showToast('코스가 초기화되었습니다.');
+          }
+        };
+
+        const resetFilters = () => {
+          activeCity.value = '전체';
+          activeCategory.value = '전체';
+          searchQuery.value = '';
+        };
+
+        const getPicksByCity = (cityName) => {
+          return selectedPlaces.value.filter(p => p.city === cityName);
+        };
+
+        // Badge Styling Helpers
+        const getCityBadgeClass = (cityName) => {
+          switch(cityName) {
+            case '속초': return 'bg-sky-100 text-sky-700 border border-sky-200';
+            case '강릉': return 'bg-indigo-100 text-indigo-700 border border-indigo-200';
+            case '울진': return 'bg-emerald-100 text-emerald-700 border border-emerald-200';
+            default: return 'bg-slate-100 text-slate-700';
+          }
+        };
+
+        const getCategoryBadgeClass = (catName) => {
+          switch(catName) {
+            case '관광지': return 'bg-amber-50 text-amber-700 border border-amber-200';
+            case '맛집': return 'bg-rose-50 text-rose-700 border border-rose-200';
+            case '카페': return 'bg-orange-50 text-orange-700 border border-orange-200';
+            default: return 'bg-slate-50 text-slate-600';
+          }
+        };
+
+        // Toast Feedback Function
+        const showToast = (msg) => {
+          toastMessage.value = msg;
+          setTimeout(() => {
+            if (toastMessage.value === msg) toastMessage.value = '';
+          }, 2200);
+        };
+
+        // Format & Copy Selected Places to Clipboard
+        const copyItinerary = () => {
+          if (selectedPlaces.value.length === 0) return;
+
+          let text = `🌊 [동해안 감성 여행 코스 리스트]\n`;
+          text += `총 ${selectedPlaces.value.length}곳 선택됨\n`;
+          text += `------------------------------\n`;
+
+          ['속초', '강릉', '울진'].forEach(city => {
+            const list = getPicksByCity(city);
+            if (list.length > 0) {
+              text += `\n📍 ${city} (${list.length}곳)\n`;
+              list.forEach((item, index) => {
+                text += `${index + 1}. [${item.category}] ${item.name}\n   - 지도: ${item.link}\n`;
+              });
+            }
+          });
+
+          text += `\n------------------------------\n즐거운 동해안 여행 되세요! ✨`;
+
+          // Fallback clipboard write for iFrame environments
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+            showToast('클립보드에 코스가 복사되었습니다!');
+          } catch (err) {
+            showToast('복사에 실패했습니다. 직접 복사해주세요.');
+          }
+          document.body.removeChild(textarea);
+        };
+
+        // Local Storage Sync
+        onMounted(() => {
+          const saved = localStorage.getItem('east_coast_picks');
+          if (saved) {
+            try {
+              selectedIds.value = JSON.parse(saved);
+            } catch (e) {
+              console.error(e);
+            }
+          }
+          // Initialize Lucide icons
+          lucide.createIcons();
+        });
+
+        watch(selectedIds, (newVal) => {
+          localStorage.setItem('east_coast_picks', JSON.stringify(newVal));
+          nextTick(() => lucide.createIcons());
+        }, { deep: true });
+
+        watch([filteredPlaces, isDrawerOpen], () => {
+          nextTick(() => lucide.createIcons());
+        });
+
+        return {
+          places,
+          cities,
+          categories,
+          activeCity,
+          activeCategory,
+          searchQuery,
+          filteredPlaces,
+          selectedIds,
+          selectedPlaces,
+          isDrawerOpen,
+          toastMessage,
+          isPicked,
+          togglePick,
+          clearSelection,
+          resetFilters,
+          getCityCount,
+          getCityIcon,
+          getPicksByCity,
+          getCityBadgeClass,
+          getCategoryBadgeClass,
+          copyItinerary
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
